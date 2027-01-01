@@ -1,6 +1,6 @@
 # F12 截图工具
 
-Windows 64 位便携截图工具。[下载 F12截图.exe](https://github.com/nullptr0xf/ScreenShot/raw/refs/heads/main/F12%E6%88%AA%E5%9B%BE.exe)，只需这一个文件，放到可写目录并双击。按 **F12** 截图。
+Windows 64 位便携截图工具。[下载 F12截图.exe](https://github.com/nullptr0xf/ScreenShot/raw/refs/heads/main/F12%E6%88%AA%E5%9B%BE.exe)，只需这一个文件，放到可写目录并双击。程序会请求管理员权限，以便在管理员权限运行的游戏中接收截图热键。确认 Windows 提示后，按 **F12** 截图。
 
 点击任务栏时钟旁的 **^**，右键相机图标，在 **立即截图** 下方选择 **截图画质**。当前选项带有勾号，悬停在托盘图标上也可查看。若菜单没有这两项，请先退出旧版，再打开新下载的程序。
 
@@ -20,7 +20,7 @@ Windows 64 位便携截图工具。[下载 F12截图.exe](https://github.com/nul
 ```powershell
 python -m pip install -r requirements.txt
 python -m unittest -v test_quality
-python -m PyInstaller --onefile --windowed --name F12截图 --icon 图标.ico --add-data "shutter.wav;." --collect-submodules comtypes f12shot.py
+python -m PyInstaller --onefile --windowed --uac-admin --name F12截图 --icon 图标.ico --add-data "shutter.wav;." --collect-submodules comtypes f12shot.py
 ```
 
-运行 `python f12shot.py` 启动源码版。运行 `dist\F12截图.exe --test-output` 按当前设置生成一张合成测试图，不读取屏幕。
+运行 `python f12shot.py` 启动源码版，权限跟随当前终端。打包版通过 `--uac-admin` 声明 `requireAdministrator`。运行 `dist\F12截图.exe --test-output` 按当前设置生成一张合成测试图，不读取屏幕。
