@@ -666,6 +666,11 @@ def handle_raw_input(lparam):
         post_hotkey_shot()
 
 
+def tray_tip():
+    mode = '原图 PNG' if output_ext == '.png' else '压缩 JPEG'
+    return 'F12 截图工具 · %s · 按 %s 截图，右键切换画质' % (mode, hotkey_name())
+
+
 def update_tray_tip():
     with _hwnd_lock:
         target = hwnd_main
@@ -676,7 +681,7 @@ def update_tray_tip():
     nid.hWnd = target
     nid.uID = 1
     nid.uFlags = NIF_TIP
-    nid.szTip = "截图工具 - 按 %s 截图, 右键绑定按键/退出" % hotkey_name()
+    nid.szTip = tray_tip()
     shell32.Shell_NotifyIconW(NIM_MODIFY, ctypes.byref(nid))
 
 
@@ -1227,7 +1232,7 @@ def toast_proc(hwnd, msg, wparam, lparam):
             old2 = gdi32.SelectObject(hdc, font2)
             gdi32.SetTextColor(hdc, 0xB0B4C0)
             if startup:
-                label = "按 %s 截图 · 右键托盘绑定/退出" % hotkey_name()
+                label = "按 %s 截图 · 右键托盘切换画质" % hotkey_name()
             elif bind:
                 label = bind_label
             else:
@@ -1704,6 +1709,7 @@ def wnd_proc(hwnd, msg, wparam, lparam):
             reset_hotkey()
         elif cmd in (ID_PNG, ID_JPEG):
             output_ext = '.png' if cmd == ID_PNG else '.jpg'
+            update_tray_tip()
             if not save_hotkey_config():
                 balloon('输出质量已切换', '配置写入失败，仅本次运行有效。')
         elif cmd == ID_EXIT:
@@ -1716,21 +1722,26 @@ def wnd_proc(hwnd, msg, wparam, lparam):
     return user32.DefWindowProcW(hwnd, msg, wparam, lparam)
 
 
-def show_menu(hwnd):
+def create_tray_menu():
     menu = user32.CreatePopupMenu()
     user32.AppendMenuW(menu, MF_STRING, ID_SHOT, "立即截图 (%s)" % hotkey_name())
-    user32.AppendMenuW(menu, MF_STRING, ID_BIND,
-                       "绑定截图按键… (当前 %s)" % hotkey_name())
-    user32.AppendMenuW(menu, MF_STRING, ID_RESET, "恢复默认 F12")
     user32.AppendMenuW(menu, MF_SEPARATOR, 0, None)
     for cmd, ext, label in ((ID_PNG, '.png', '原图 PNG（无损）'),
                             (ID_JPEG, '.jpg', '压缩 JPEG（质量 %d）' % JPEG_QUALITY)):
         flags = MF_STRING | (MF_CHECKED if output_ext == ext else 0)
-        user32.AppendMenuW(menu, flags, cmd, '输出质量：' + label)
+        user32.AppendMenuW(menu, flags, cmd, '截图画质：' + label)
     user32.AppendMenuW(menu, MF_SEPARATOR, 0, None)
+    user32.AppendMenuW(menu, MF_STRING, ID_BIND,
+                       "绑定截图按键… (当前 %s)" % hotkey_name())
+    user32.AppendMenuW(menu, MF_STRING, ID_RESET, "恢复默认 F12")
     user32.AppendMenuW(menu, MF_STRING, ID_DXGI, "用桌面复制截图 (全屏游戏)")
     user32.AppendMenuW(menu, MF_STRING, ID_OPEN, "打开截图文件夹")
     user32.AppendMenuW(menu, MF_STRING, ID_EXIT, "退出")
+    return menu
+
+
+def show_menu(hwnd):
+    menu = create_tray_menu()
     pt = wt.POINT()
     user32.GetCursorPos(ctypes.byref(pt))
     user32.SetForegroundWindow(hwnd)
@@ -1797,7 +1808,7 @@ def add_tray(hwnd, tip=None, info=None):
     nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP
     nid.uCallbackMessage = WM_TRAYICON
     nid.hIcon = load_app_icon()
-    nid.szTip = tip or ("截图工具 - 按 %s 截图, 右键绑定按键/退出" % hotkey_name())
+    nid.szTip = tip or tray_tip()
     if info:
         nid.uFlags |= NIF_INFO
         nid.szInfoTitle = "F12 截图工具"

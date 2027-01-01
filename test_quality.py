@@ -1,3 +1,4 @@
+import ctypes
 import queue
 import tempfile
 import unittest
@@ -29,11 +30,19 @@ class OutputTests(unittest.TestCase):
             app.wnd_proc(0, app.WM_COMMAND, cmd, 0)
             app.load_hotkey_config()
             self.assertEqual((app.hotkey_vk, app.hotkey_mods, app.output_ext), (112, 2, ext))
-            with patch.object(app, 'user32') as ui:
-                app.show_menu(0)
-                checked = [call.args[2] for call in ui.AppendMenuW.call_args_list
-                           if call.args[1] & app.MF_CHECKED]
+            menu = app.wt.HMENU(app.create_tray_menu())
+            try:
+                self.assertTrue(menu.value)
+                ids = [app.user32.GetMenuItemID(menu, pos) for pos in (0, 2, 3)]
+                self.assertEqual(ids, [app.ID_SHOT, app.ID_PNG, app.ID_JPEG])
+                checked = [item for item in ids if app.user32.GetMenuState(menu, item, 0) & app.MF_CHECKED]
                 self.assertEqual(checked, [cmd])
+                label = ctypes.create_unicode_buffer(100)
+                app.user32.GetMenuStringW(menu, cmd, label, len(label), 0)
+                self.assertIn('截图画质', label.value)
+                self.assertIn('PNG' if ext == '.png' else 'JPEG', label.value)
+            finally:
+                app.user32.DestroyMenu(menu)
 
     def test_queue_keeps_trigger_format(self):
         rows = [bytes(range(192))] * 32
