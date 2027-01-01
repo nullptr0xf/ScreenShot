@@ -1,0 +1,11 @@
+Pillow==11.3.0
+dxcam==0.3.0
+numpy==2.2.4
+comtypes==1.4.10
+pyinstaller==6.13.0
+pyinstaller-hooks-contrib==2025.2
+setuptools==75.8.2
+altgraph==0.17.4
+packaging==24.2
+pefile==2023.2.7
+pywin32-ctypes==0.2.3

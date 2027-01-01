@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+build/
+dist/
+*.spec
+hotkey.ini*
+截图/
+*.tmp
+*.jpg
+*.png
